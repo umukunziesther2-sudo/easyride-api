@@ -41,7 +41,7 @@ Apply schema migrations separately with `npm run db:deploy` from `backend` befor
 
 ## API documentation
 
-With the API running, open [Swagger UI](http://localhost:4000/api/docs) or fetch the OpenAPI 3.0 document at [http://localhost:4000/api/openapi.json](http://localhost:4000/api/openapi.json). The UI lists every registered API route, its request schema, response shape, status codes, and access requirements. Use `POST /auth/login` in Swagger UI to establish a session before trying protected operations; the browser keeps the HttpOnly session cookie.
+With the API running, open [Swagger UI](http://localhost:4000/api/docs) or fetch the OpenAPI 3.0 document at [http://localhost:4000/api/openapi.json](http://localhost:4000/api/openapi.json). JSON responses include a readable `message`; failed requests also retain an `error` field. Protected routes accept either the HttpOnly session cookie or a Bearer JWT. In Swagger, call `POST /auth/login` (or a registration endpoint), copy `token` from the response, choose **Authorize**, and paste the token value without the `Bearer ` prefix. The API also sets the session cookie automatically.
 
 The password-reset endpoint is documented with its current `503` response. It stays disabled until verified email delivery is configured, so the API does not expose an unsafe password-reset token flow.
 

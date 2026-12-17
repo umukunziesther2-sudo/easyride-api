@@ -34,6 +34,39 @@ const allowedOrigins = new Set([
 
 app.disable('x-powered-by')
 if (process.env.VERCEL === '1') app.set('trust proxy', true)
+
+function successMessageFor(request, statusCode, path) {
+  if (request.method === 'POST' && path === '/api/auth/login') return 'Signed in successfully.'
+  if (request.method === 'POST' && path === '/api/auth/logout') return 'Session cookie cleared. Remove any saved Bearer token in Authorize to sign out of Swagger.'
+  if (request.method === 'POST' && ['/api/auth/register', '/api/auth/register-renter'].includes(path)) return 'Account created successfully.'
+  if (request.method === 'POST' && path === '/api/bookings') return 'Booking request submitted successfully.'
+  if (request.method === 'POST' && path === '/api/contact') return 'Contact message submitted successfully.'
+  if (request.method === 'POST' && path === '/api/cars/upload') return 'Vehicle photo uploaded successfully.'
+  if (request.method === 'DELETE') return 'Deleted successfully.'
+  if (['PATCH', 'PUT'].includes(request.method)) return 'Changes saved successfully.'
+  if (statusCode === 201) return 'Created successfully.'
+  return 'Request completed successfully.'
+}
+
+app.use((request, response, next) => {
+  const sendJson = response.json
+  const originalPath = request.originalUrl.split('?')[0]
+  response.json = function addResponseMessage(body) {
+    if (originalPath !== '/api/openapi.json' && body && typeof body === 'object' && !Array.isArray(body) && !Buffer.isBuffer(body)) {
+      const message = typeof body.error === 'string'
+        ? body.error
+        : typeof body.message === 'string' && body.message.trim()
+          ? body.message
+          : response.statusCode >= 400
+            ? 'The request could not be completed.'
+            : successMessageFor(request, response.statusCode, originalPath)
+      body = { ...body, message }
+    }
+    return sendJson.call(this, body)
+  }
+  next()
+})
+
 app.use(helmet())
 app.use(cors({
   credentials: true,

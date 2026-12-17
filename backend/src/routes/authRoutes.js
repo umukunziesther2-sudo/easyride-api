@@ -1,7 +1,7 @@
 import { Router } from 'express'
 import bcrypt from 'bcryptjs'
 import { prisma } from '../db.js'
-import { clearSessionCookie, publicUser, requireAuth, setSessionCookie } from '../auth.js'
+import { clearSessionCookie, createSessionToken, publicUser, requireAuth, setSessionCookie } from '../auth.js'
 
 const router = Router()
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -39,8 +39,9 @@ async function createAccount(request, response, role) {
         role,
       },
     })
-    setSessionCookie(response, user)
-    return response.status(201).json({ user: publicUser(user) })
+    const token = createSessionToken(user)
+    setSessionCookie(response, user, token)
+    return response.status(201).json({ user: publicUser(user), token })
   } catch (error) {
     if (error?.code === 'P2002') return response.status(409).json({ error: 'An account with this email already exists. Log in instead.' })
     throw error
@@ -60,8 +61,9 @@ router.post('/login', async (request, response) => {
     return response.status(401).json({ error: 'Email or password is incorrect.' })
   }
   if (!user.isActive) return response.status(403).json({ error: 'This account is suspended. Contact EasyRide for help.' })
-  setSessionCookie(response, user)
-  response.json({ user: publicUser(user) })
+  const token = createSessionToken(user)
+  setSessionCookie(response, user, token)
+  response.json({ user: publicUser(user), token })
 })
 
 router.post('/logout', (_request, response) => {

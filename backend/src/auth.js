@@ -14,9 +14,13 @@ function cookieOptions() {
   }
 }
 
-export function setSessionCookie(response, user) {
-  const token = jwt.sign({ sub: user.id }, process.env.AUTH_JWT_SECRET, { expiresIn: '7d' })
+export function createSessionToken(user) {
+  return jwt.sign({ sub: user.id }, process.env.AUTH_JWT_SECRET, { expiresIn: '7d' })
+}
+
+export function setSessionCookie(response, user, token = createSessionToken(user)) {
   response.cookie(cookieName, token, cookieOptions())
+  return token
 }
 
 export function clearSessionCookie(response) {
@@ -39,7 +43,7 @@ export function publicUser(user) {
 
 export async function attachOptionalUser(request, _response, next) {
   try {
-    const token = request.cookies?.[cookieName]
+    const token = getSessionToken(request)
     if (token) {
       const payload = jwt.verify(token, process.env.AUTH_JWT_SECRET)
       if (typeof payload.sub === 'string') {
@@ -53,18 +57,42 @@ export async function attachOptionalUser(request, _response, next) {
   next()
 }
 
+function getSessionToken(request) {
+  const authorization = request.get('authorization')
+  if (authorization !== undefined) {
+    const match = /^Bearer\s+(.+)$/i.exec(authorization.trim())
+    return match?.[1] || ''
+  }
+  return request.cookies?.[cookieName] || ''
+}
+
 export async function requireAuth(request, response, next) {
+  const token = getSessionToken(request)
+  if (!token) {
+    response.setHeader('WWW-Authenticate', 'Bearer realm="EasyRide API"')
+    return response.status(401).json({ error: 'Please sign in to continue.' })
+  }
+
+  let payload
   try {
-    const token = request.cookies?.[cookieName]
-    if (!token) return response.status(401).json({ error: 'Please sign in to continue.' })
-    const payload = jwt.verify(token, process.env.AUTH_JWT_SECRET)
-    if (typeof payload.sub !== 'string') return response.status(401).json({ error: 'Your session has expired. Please sign in again.' })
+    payload = jwt.verify(token, process.env.AUTH_JWT_SECRET)
+  } catch {
+    response.setHeader('WWW-Authenticate', 'Bearer realm="EasyRide API", error="invalid_token"')
+    return response.status(401).json({ error: 'Your session has expired. Please sign in again.' })
+  }
+
+  if (typeof payload.sub !== 'string') {
+    response.setHeader('WWW-Authenticate', 'Bearer realm="EasyRide API", error="invalid_token"')
+    return response.status(401).json({ error: 'Your session has expired. Please sign in again.' })
+  }
+
+  try {
     const user = await prisma.user.findUnique({ where: { id: payload.sub } })
     if (!user || !user.isActive) return response.status(401).json({ error: 'Your account is unavailable. Please contact EasyRide.' })
     request.user = user
     next()
-  } catch {
-    response.status(401).json({ error: 'Your session has expired. Please sign in again.' })
+  } catch (error) {
+    next(error)
   }
 }
 
