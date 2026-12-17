@@ -6,7 +6,7 @@ const response = (description, schema = { $ref: '#/components/schemas/Error' }) 
 const commonErrors = {
   400: response('Invalid request data.'),
   401: response('Sign in is required.'),
-  403: response('The current account does not have permission.'),
+  403: response('The signed-in account role does not meet this endpoint’s role requirement. The response includes currentRole and requiredRoles.', { $ref: '#/components/schemas/ForbiddenError' }),
   404: response('The requested record was not found.'),
   409: response('The request conflicts with the current record state.'),
   500: response('The request could not be completed.'),
@@ -27,7 +27,7 @@ export const openApiDocument = {
     description: [
       'REST API for the EasyRide vehicle rental platform. Data is persisted in PostgreSQL through Prisma.',
       '',
-      'Authenticate with `POST /auth/login` or a registration endpoint. The API sets an HttpOnly session cookie and returns a JWT token. In Swagger UI, use the same browser session or click Authorize and paste the returned token to send a Bearer token.',
+      'Authenticate with `POST /auth/login` or a registration endpoint. The API sets an HttpOnly session cookie and returns a JWT token. In Swagger UI, use the same browser session or click Authorize and paste the returned token to send a Bearer token. Public registration creates a customer account; admin endpoints require a token from an active admin account, and renter endpoints require a renter account. A 403 response includes the current and required roles.',
       '',
       'Bookings may be submitted without an account. When a valid signed-in cookie or Bearer token is present, the booking is associated with that user. Booking cost and vehicle details are calculated from the current server-side listing and site pricing settings.',
       '',
@@ -254,6 +254,7 @@ export const openApiDocument = {
     },
     schemas: {
       Error: { type: 'object', required: ['error', 'message'], example: { error: 'Enter a valid email address.', message: 'Enter a valid email address.' }, properties: { error: { type: 'string', example: 'Enter a valid email address.' }, message: { type: 'string', example: 'Enter a valid email address.' } } },
+      ForbiddenError: { type: 'object', required: ['error', 'message', 'code', 'currentRole', 'requiredRoles'], example: { error: 'This action requires an admin account. Your account role is customer.', message: 'This action requires an admin account. Your account role is customer.', code: 'ROLE_REQUIRED', currentRole: 'customer', requiredRoles: ['admin'] }, properties: { error: { type: 'string' }, message: { type: 'string' }, code: { type: 'string', enum: ['ROLE_REQUIRED'] }, currentRole: { type: 'string', enum: ['customer', 'renter', 'admin', 'unknown'] }, requiredRoles: { type: 'array', items: { type: 'string', enum: ['customer', 'renter', 'admin'] } } } },
       HealthResponse: { type: 'object', example: { status: 'ok' }, properties: { status: { type: 'string', example: 'ok' } } },
       OkResponse: { type: 'object', example: { ok: true }, properties: { ok: { type: 'boolean', example: true } } },
       ImageUploadResponse: { type: 'object', example: { url: 'https://res.cloudinary.com/easyride/image/upload/car.jpg' }, properties: { url: { type: 'string', format: 'uri' } } },

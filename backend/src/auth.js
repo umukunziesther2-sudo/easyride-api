@@ -99,7 +99,20 @@ export async function requireAuth(request, response, next) {
 export function requireRole(...roles) {
   return (request, response, next) => {
     if (!request.user || !roles.includes(request.user.role)) {
-      return response.status(403).json({ error: 'You do not have access to this action.' })
+      const roleName = (role) => role.toLowerCase()
+      const requiredRoles = roles.map(roleName)
+      const currentRole = request.user ? roleName(request.user.role) : 'unknown'
+      const article = /^[aeiou]/i.test(requiredRoles[0] || '') ? 'an' : 'a'
+      const roleDescription = requiredRoles.length === 1
+        ? `${article} ${requiredRoles[0]} account`
+        : `${article} ${requiredRoles.slice(0, -1).join(', ')} or ${requiredRoles.at(-1)} account`
+      const message = `This action requires ${roleDescription}. Your account role is ${currentRole}.`
+      return response.status(403).json({
+        error: message,
+        code: 'ROLE_REQUIRED',
+        currentRole,
+        requiredRoles,
+      })
     }
     next()
   }
