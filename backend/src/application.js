@@ -21,7 +21,16 @@ if (!process.env.AUTH_JWT_SECRET || process.env.AUTH_JWT_SECRET.length < 32) {
 const app = express()
 const configuredOrigins = (process.env.FRONTEND_ORIGINS || 'http://localhost:5173,http://127.0.0.1:5173')
   .split(',').map((origin) => origin.trim()).filter(Boolean)
-const allowedOrigins = new Set(['https://easyride1.vercel.app', ...configuredOrigins])
+const vercelOrigins = [process.env.VERCEL_URL, process.env.VERCEL_PROJECT_PRODUCTION_URL]
+  .filter(Boolean).map((domain) => `https://${domain.replace(/^https?:\/\//, '')}`)
+const allowedOrigins = new Set([
+  'https://easyride1.vercel.app',
+  'https://easyride2.vercel.app',
+  'http://localhost:4000',
+  'http://127.0.0.1:4000',
+  ...vercelOrigins,
+  ...configuredOrigins,
+])
 
 app.disable('x-powered-by')
 if (process.env.VERCEL === '1') app.set('trust proxy', true)
