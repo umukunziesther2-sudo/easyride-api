@@ -371,7 +371,9 @@ button { font: inherit; }
 @media (max-width: 900px) {
   .admin-console { padding-top: 103px; }
   .admin-console-heading { padding-inline: 19px; }
-  .admin-sidebar { top: 0; bottom: 0; left: 0; width: min(290px,86vw); }
+  .admin-sidebar { z-index: 131; top: 0; bottom: 0; left: 0; width: min(290px,86vw); }
+  .admin-sidebar.is-mobile-open { transform: translateX(0); }
+  .admin-mobile-scrim { z-index: 130; background: rgba(12,17,20,.24); }
   .admin-sidebar.is-collapsed { width: min(290px,86vw); }
   .admin-console-main,.admin-console.is-collapsed .admin-console-main { margin-left: 0; }
 }
