@@ -19,8 +19,9 @@ if (!process.env.AUTH_JWT_SECRET || process.env.AUTH_JWT_SECRET.length < 32) {
 }
 
 const app = express()
-const allowedOrigins = new Set((process.env.FRONTEND_ORIGINS || 'https://easyride1.vercel.app,http://localhost:5173,http://127.0.0.1:5173')
-  .split(',').map((origin) => origin.trim()).filter(Boolean))
+const configuredOrigins = (process.env.FRONTEND_ORIGINS || 'http://localhost:5173,http://127.0.0.1:5173')
+  .split(',').map((origin) => origin.trim()).filter(Boolean)
+const allowedOrigins = new Set(['https://easyride1.vercel.app', ...configuredOrigins])
 
 app.disable('x-powered-by')
 if (process.env.VERCEL === '1') app.set('trust proxy', true)
@@ -40,6 +41,13 @@ const authLimitOptions = { windowMs: 15 * 60 * 1000, standardHeaders: 'draft-8',
 const loginLimiter = rateLimit({ ...authLimitOptions, limit: 20 })
 const registrationLimiter = rateLimit({ ...authLimitOptions, limit: 15 })
 const passwordResetLimiter = rateLimit({ ...authLimitOptions, limit: 5 })
+app.get(['/', '/api'], (_request, response) => response.json({
+  name: 'EasyRide API',
+  status: 'ok',
+  health: '/api/health',
+  documentation: '/api/docs',
+  openapi: '/api/openapi.json',
+}))
 app.get('/api/health', (_request, response) => response.json({ status: 'ok' }))
 app.get('/api/openapi.json', (_request, response) => response.json(openApiDocument))
 app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(openApiDocument, {

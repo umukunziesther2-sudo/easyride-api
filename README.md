@@ -10,7 +10,7 @@ EasyRide contains a React/Vite frontend and a Node.js/Express API. The API uses 
 4. In a second terminal, run `npm install` and `npm run dev` from `frontend`.
 5. Create your administrator account as described in [backend/README.md](backend/README.md). Customers register through the EasyRide modal.
 
-Vite proxies `/api` requests to `http://localhost:4000` during development. For deployment, set `VITE_EASYRIDE_API_URL` to the API base path and configure the API's `FRONTEND_ORIGINS` allowlist.
+Vite proxies `/api` requests to `http://localhost:4000` during development. Production always uses the same-origin `/api` path, and `frontend/vercel.json` proxies those requests to the backend. Allow `https://easyride1.vercel.app` in the backend's `FRONTEND_ORIGINS` setting.
 
 ## Deploy to Vercel
 

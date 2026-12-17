@@ -35,7 +35,7 @@ Set these environment variables in the API project for Production and Preview:
 - `AUTH_COOKIE_SAME_SITE`: `lax` when the frontend and API use the same site (recommended, for example `easyride.com` and `api.easyride.com`). Use `none` only when the browser must send the cookie cross-site; production cookies are automatically marked Secure.
 - `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and `CLOUDINARY_API_SECRET` for vehicle photo uploads.
 
-Set `VITE_EASYRIDE_API_URL` in the frontend project to the API base URL including `/api`, for example `https://api.example.com/api`. Vite embeds this value at build time, so set it before deploying the frontend. `/api` is the local same-origin default.
+The deployed frontend always calls its same-origin `/api` path and proxies those requests to `https://easyride2.vercel.app/api/*` through `frontend/vercel.json`. Set `FRONTEND_ORIGINS=https://easyride1.vercel.app` in the API's Vercel environment settings.
 
 Apply schema migrations separately with `npm run db:deploy` from `backend` before switching production traffic. Do not run schema migrations when a function starts. For reliable cookie authentication, use frontend and API custom domains under the same parent site, or proxy `/api` through the frontend origin.
 

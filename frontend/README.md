@@ -16,4 +16,4 @@ Create a production build with `npm run build`. The homepage's decorative hero a
 
 Create a Vercel project from this repository with Root Directory `frontend`. Vercel detects Vite and serves the `dist` build. The included `vercel.json` preserves direct navigation and refreshes on `/cars/:id`, `/account`, `/admin`, and `/renter`.
 
-Set `VITE_EASYRIDE_API_URL` in this Vercel project before deploying. Its value must be the API origin and `/api` path, such as `https://api.example.com/api`. The frontend includes credentials on API requests so the backend's HttpOnly session cookie can be used.
+Production builds always call the same-origin `/api` path. The first Vercel rewrite proxies `/api/*` to `https://easyride2.vercel.app/api/*`, before the SPA fallback. This keeps requests and session cookies on the frontend origin, even if an old `VITE_EASYRIDE_API_URL` value remains in Vercel settings.

@@ -1,4 +1,6 @@
-const API_ROOT = (import.meta.env.VITE_EASYRIDE_API_URL || '/api').replace(/\/+$/, '')
+const API_ROOT = (import.meta.env.PROD
+  ? '/api'
+  : (import.meta.env.VITE_EASYRIDE_API_URL || '/api')).replace(/\/+$/, '')
 
 export async function apiRequest(path, options = {}) {
   let response
