@@ -43,7 +43,11 @@ router.patch('/users/:id', async (request, response) => {
   const userId = request.params.id
   if (!uuidPattern.test(userId)) return response.status(400).json({ error: 'Choose a valid account.' })
   const current = await prisma.user.findUnique({ where: { id: userId } })
-  if (!current) return response.status(404).json({ error: 'That account could not be found.' })
+  if (!current) return response.status(404).json({
+    error: 'No account exists with this ID. Get the current account IDs from GET /api/admin/users and retry with the matching id.',
+    code: 'ACCOUNT_NOT_FOUND',
+    hint: 'Copy the id field from the account you want to edit. Names, email addresses, and sample UUIDs are not valid account IDs.',
+  })
 
   const data = {}
   if (request.body?.fullName !== undefined) {

@@ -120,10 +120,10 @@ export const openApiDocument = {
     '/admin/users/{id}': {
       patch: {
         tags: ['Users'], summary: 'Edit an account', operationId: 'updateUser', security: protectedByAuth,
-        description: 'Admin only. Send only fields to change. At least one field is required. The final active admin cannot be demoted or suspended.',
+        description: 'Admin only. First call `GET /admin/users` and copy the exact `id` UUID for the account from that response; do not use the example UUID, email, or name. Send only fields to change. At least one field is required. The final active admin cannot be demoted or suspended.',
         parameters: [{ $ref: '#/components/parameters/UserId' }],
         requestBody: jsonBody({ $ref: '#/components/schemas/ManagedUserUpdateInput' }, { fullName: 'Sam Driver', role: 'renter', isActive: true }),
-        responses: { 200: { description: 'Account updated.', content: { 'application/json': { schema: { $ref: '#/components/schemas/UserResponse' } } } }, ...commonErrors },
+        responses: { 200: { description: 'Account updated.', content: { 'application/json': { schema: { $ref: '#/components/schemas/UserResponse' } } } }, 400: commonErrors[400], 401: commonErrors[401], 403: commonErrors[403], 404: response('No account has the supplied id. Use an id from GET /admin/users.', { $ref: '#/components/schemas/AccountNotFoundError' }), 409: commonErrors[409], 500: commonErrors[500] },
       },
     },
     '/cars': {
@@ -248,12 +248,13 @@ export const openApiDocument = {
       bearerAuth: { type: 'http', scheme: 'bearer', bearerFormat: 'JWT', description: 'Sign in or register, copy the `token` value from the response, then paste it here. Do not include the word Bearer.' },
     },
     parameters: {
-      UserId: { name: 'id', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } },
+      UserId: { name: 'id', in: 'path', required: true, description: 'Copy the exact id UUID from GET /admin/users. Email addresses, names, and sample IDs will not work.', schema: { type: 'string', format: 'uuid' } },
       CarId: { name: 'id', in: 'path', required: true, schema: { type: 'string', example: 'bmw-m3-2024' } },
       ContactId: { name: 'id', in: 'path', required: true, schema: { type: 'string', example: 'contact_00000000-0000-4000-8000-000000000001' } },
     },
     schemas: {
       Error: { type: 'object', required: ['error', 'message'], example: { error: 'Enter a valid email address.', message: 'Enter a valid email address.' }, properties: { error: { type: 'string', example: 'Enter a valid email address.' }, message: { type: 'string', example: 'Enter a valid email address.' } } },
+      AccountNotFoundError: { type: 'object', required: ['error', 'message', 'code', 'hint'], example: { error: 'No account exists with this ID. Get the current account IDs from GET /api/admin/users and retry with the matching id.', message: 'No account exists with this ID. Get the current account IDs from GET /api/admin/users and retry with the matching id.', code: 'ACCOUNT_NOT_FOUND', hint: 'Copy the id field from the account you want to edit. Names, email addresses, and sample UUIDs are not valid account IDs.' }, properties: { error: { type: 'string' }, message: { type: 'string' }, code: { type: 'string', enum: ['ACCOUNT_NOT_FOUND'] }, hint: { type: 'string' } } },
       ForbiddenError: { type: 'object', required: ['error', 'message', 'code', 'currentRole', 'requiredRoles'], example: { error: 'This action requires an admin account. Your account role is customer.', message: 'This action requires an admin account. Your account role is customer.', code: 'ROLE_REQUIRED', currentRole: 'customer', requiredRoles: ['admin'] }, properties: { error: { type: 'string' }, message: { type: 'string' }, code: { type: 'string', enum: ['ROLE_REQUIRED'] }, currentRole: { type: 'string', enum: ['customer', 'renter', 'admin', 'unknown'] }, requiredRoles: { type: 'array', items: { type: 'string', enum: ['customer', 'renter', 'admin'] } } } },
       HealthResponse: { type: 'object', example: { status: 'ok' }, properties: { status: { type: 'string', example: 'ok' } } },
       OkResponse: { type: 'object', example: { ok: true }, properties: { ok: { type: 'boolean', example: true } } },
