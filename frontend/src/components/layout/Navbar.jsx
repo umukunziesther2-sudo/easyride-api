@@ -49,6 +49,7 @@ function UserMenu({ user, onLogout, mobile = false }) {
           <a href="/account">My Profile</a>
           <a href="/account?tab=history">My History</a>
           {user.role === 'admin' && <a href="/admin">Admin Dashboard</a>}
+          {user.role === 'renter' && <a href="/renter">Renter Dashboard</a>}
           <button className="logout-button" type="button" onClick={onLogout}><LogOut size={15} />Log out</button>
         </div>
       )}
@@ -67,9 +68,9 @@ export default function Navbar({ variant = 'overlay' }) {
     setLoginOpen(true)
   }
 
-  function handleLogout() {
+  async function handleLogout() {
     setIsOpen(false)
-    logout()
+    await logout()
   }
 
   useEffect(() => {

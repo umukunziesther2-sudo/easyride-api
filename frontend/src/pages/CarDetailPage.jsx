@@ -4,7 +4,7 @@ import { Button } from '../components/ui/Button.jsx'
 import CarCard from '../components/cars/CarCard.jsx'
 import CarInquiryModal from '../components/cars/CarInquiryModal.jsx'
 import { useAppData } from '../context/AppDataContext.jsx'
-import { formatPrice, getPricingUnit } from '../lib/formatters.js'
+import { formatPrice } from '../lib/formatters.js'
 
 function Specification({ icon: Icon, label, value }) {
   return (
@@ -25,12 +25,13 @@ function MissingCar() {
 }
 
 export default function CarDetailPage({ carId }) {
-  const { inventory } = useAppData()
-  const unit = getPricingUnit()
+  const { inventory, settings, isLoading } = useAppData()
+  const unit = settings.pricingUnit === 'trip' ? 'trip' : 'day'
   const car = inventory.find((savedCar) => savedCar.id === carId)
   const [activeImage, setActiveImage] = useState(0)
   const [inquiryOpen, setInquiryOpen] = useState(false)
 
+  if (!car && isLoading) return <main className="car-detail-page page-frame"><p>Loading vehicle details...</p></main>
   if (!car) return <MissingCar />
 
   const relatedCars = inventory.filter((other) => other.id !== car.id && (other.category === car.category || other.bodyType === car.bodyType)).slice(0, 3)
@@ -44,11 +45,11 @@ export default function CarDetailPage({ carId }) {
         <section className="car-detail-overview">
           <div className="detail-gallery">
             <div className="detail-main-image">
-              <img src={car.gallery[activeImage]} alt={`${car.name} — view ${activeImage + 1}`} />
-              <span className="detail-image-count">0{activeImage + 1} <span>/</span> 0{car.gallery.length}</span>
+              {car.gallery?.[activeImage] && <img src={car.gallery[activeImage]} alt={`${car.name} — view ${activeImage + 1}`} />}
+              <span className="detail-image-count">{car.gallery?.length ? `0${activeImage + 1} / 0${car.gallery.length}` : 'Image coming soon'}</span>
             </div>
             <div className="detail-thumbnails" aria-label={`${car.name} image gallery`}>
-              {car.gallery.map((image, index) => (
+              {(car.gallery || []).map((image, index) => (
                 <button
                   className={`detail-thumbnail${activeImage === index ? ' is-active' : ''}`}
                   type="button"
@@ -70,14 +71,14 @@ export default function CarDetailPage({ carId }) {
             <p className="detail-description">{car.description}</p>
 
             <div className="detail-price-block">
-              <div><strong>{formatPrice(car.pricePerDay)}</strong><span> / {unit}</span></div>
-              <p>{unit === 'day' ? '7 day estimate' : 'Trip rate'} <b>{formatPrice(unit === 'day' ? car.pricePerDay * 7 : car.pricePerDay)}</b></p>
+              <div><strong>{formatPrice(car.pricePerDay, settings.currency)}</strong><span> / {unit}</span></div>
+              <p>{unit === 'day' ? '7 day estimate' : 'Trip rate'} <b>{formatPrice(unit === 'day' ? car.pricePerDay * 7 : car.pricePerDay, settings.currency)}</b></p>
             </div>
 
-            <Button type="button" className="inquiry-button" onClick={() => setInquiryOpen(true)}>
-              Inquire About This Car <ArrowUpRight size={16} />
+            <Button type="button" className="inquiry-button" disabled={!car.available} onClick={() => setInquiryOpen(true)}>
+              {car.available ? 'Inquire About This Car' : 'Currently Unavailable'} <ArrowUpRight size={16} />
             </Button>
-            <p className="inquiry-note">Opens an inquiry form with this car pre-selected. Add your pickup location and timing to see an estimated rental cost.</p>
+            <p className="inquiry-note">{car.available ? 'Opens an inquiry form with this car pre-selected. Add your pickup location and timing to see an estimated rental cost.' : 'This vehicle is rented or otherwise unavailable right now.'}</p>
           </div>
         </section>
 
@@ -114,7 +115,7 @@ export default function CarDetailPage({ carId }) {
           </div>
         </section>
       </div>
-      {inquiryOpen && <CarInquiryModal car={car} onClose={() => setInquiryOpen(false)} />}
+        {inquiryOpen && <CarInquiryModal car={car} onClose={() => setInquiryOpen(false)} />}
     </main>
   )
 }

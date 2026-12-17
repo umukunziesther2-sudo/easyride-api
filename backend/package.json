@@ -1,0 +1,39 @@
+{
+  "name": "easyride-api",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20.19"
+  },
+  "scripts": {
+    "dev": "node --use-system-ca --watch dist/src/start.js",
+    "build": "npm run db:generate && tsc --project tsconfig.json",
+    "start": "node --use-system-ca dist/src/start.js",
+    "db:generate": "node --use-system-ca node_modules/prisma/build/index.js generate --config prisma7.config.ts",
+    "db:migrate": "node --use-system-ca node_modules/prisma/build/index.js migrate dev --config prisma7.config.ts",
+    "db:deploy": "node --use-system-ca node_modules/prisma/build/index.js migrate deploy --config prisma7.config.ts",
+    "admin:create": "node --use-system-ca dist/scripts/create-admin.js"
+  },
+  "dependencies": {
+    "@prisma/adapter-pg": "7.10.1",
+    "@prisma/client": "7.10.1",
+    "bcryptjs": "^3.0.2",
+    "cookie-parser": "^1.4.7",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^5.1.0",
+    "express-rate-limit": "^8.1.0",
+    "helmet": "^8.1.0",
+    "jsonwebtoken": "^9.0.2",
+    "pg": "^8.16.3",
+    "swagger-ui-express": "^5.0.1"
+  },
+  "devDependencies": {
+    "prisma": "7.10.1",
+    "typescript": "^5.9.3"
+  },
+  "overrides": {
+    "effect": "3.22.1"
+  }
+}

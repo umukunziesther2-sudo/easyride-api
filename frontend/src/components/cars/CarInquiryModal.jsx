@@ -4,6 +4,7 @@ import { Button } from '../ui/Button.jsx'
 import { formatPrice } from '../../lib/formatters.js'
 import { useAuth } from '../../context/AuthContext.jsx'
 import { useAppData } from '../../context/AppDataContext.jsx'
+import { submitBooking } from '../../lib/bookingApi.js'
 
 function localDateValue() {
   const now = new Date()
@@ -13,11 +14,10 @@ function localDateValue() {
 
 export default function CarInquiryModal({ car, onClose }) {
   const { user } = useAuth()
-  const { createInquiry, settings, content } = useAppData()
+  const { settings } = useAppData()
   const unit = settings.pricingUnit === 'trip' ? 'trip' : 'day'
   const [duration, setDuration] = useState('1')
   const [submitted, setSubmitted] = useState(false)
-  const [emailDraft, setEmailDraft] = useState('')
   const [submitError, setSubmitError] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
   const estimatedCost = unit === 'trip' ? car.pricePerDay : car.pricePerDay * Math.max(1, Number(duration) || 1)
@@ -42,36 +42,15 @@ export default function CarInquiryModal({ car, onClose }) {
     const pickupTime = form.get('pickupTime')
     const days = Math.max(1, Number(form.get('duration')) || 1)
     const total = unit === 'trip' ? car.pricePerDay : car.pricePerDay * days
-    const subject = encodeURIComponent(`EasyRide car inquiry: ${car.name}`)
-    const body = encodeURIComponent([
-      'Hello EasyRide,',
-      '',
-      `Vehicle: ${car.name} (${car.id})`,
-      `Year / category: ${car.year} / ${car.category}`,
-      `Rate per ${unit}: ${formatPrice(car.pricePerDay, settings.currency)}`,
-      `Requested duration: ${days} day${days === 1 ? '' : 's'}`,
-      `Estimated rental cost: ${formatPrice(total, settings.currency)}`,
-      `Pickup / delivery location: ${form.get('location')}`,
-      `Requested pickup: ${pickupDate} at ${pickupTime}`,
-      '',
-      `Name: ${form.get('name')}`,
-      `Email: ${form.get('email')}`,
-      `Phone: ${form.get('phone') || 'Not provided'}`,
-      `Notes: ${form.get('notes') || 'None'}`,
-      '',
-      'Please confirm availability and the final rental cost.',
-    ].join('\n'))
-    const draft = `mailto:${encodeURIComponent(content.email || 'hello@easyride.example')}?subject=${subject}&body=${body}`
-
     setIsSubmitting(true)
     setSubmitError('')
     try {
-      createInquiry({
-        userId: user?.id || null,
+      const bookingDetails = {
         customerName: String(form.get('name')),
         customerEmail: String(form.get('email')),
         customerPhone: String(form.get('phone') || user?.phone || ''),
         carId: car.id,
+        carOwnerId: car.ownerId || null,
         carName: car.name,
         carYear: car.year,
         carImage: car.image,
@@ -84,12 +63,11 @@ export default function CarInquiryModal({ car, onClose }) {
         pickupTime: String(pickupTime),
         durationDays: days,
         notes: String(form.get('notes') || ''),
-      })
-      setEmailDraft(settings.inquiryNotifications ? draft : '')
+      }
+      await submitBooking(bookingDetails)
       setSubmitted(true)
-      if (settings.inquiryNotifications) window.location.href = draft
     } catch (error) {
-      setSubmitError(error.message || 'We could not save this inquiry. Please try again.')
+      setSubmitError(error.message || 'We could not submit your booking request. Please try again.')
     } finally {
       setIsSubmitting(false)
     }
@@ -109,11 +87,10 @@ export default function CarInquiryModal({ car, onClose }) {
         {submitted ? (
           <div className="inquiry-confirmation">
             <div className="inquiry-confirmation-icon"><CarFront size={22} /></div>
-            <h3>{settings.inquiryNotifications ? 'Email draft prepared' : 'Inquiry saved'}</h3>
-            <p>{settings.inquiryNotifications ? 'Your inquiry is saved to your account history. Your email app should open with the details included; review and send it to contact EasyRide.' : 'Your inquiry is saved to your account history and the EasyRide team can review it in the admin dashboard.'}</p>
+            <h3>Booking request submitted</h3>
+            <p>Your booking request has been submitted. EasyRide will confirm availability and the final cost.</p>
             <div className="inquiry-confirmation-actions">
-              {settings.inquiryNotifications && <Button variant="primary" asChild><a href={emailDraft}>Open email draft <ArrowUpRight size={15} /></a></Button>}
-              <button type="button" className="inquiry-cancel" onClick={onClose}>Close</button>
+              <Button variant="primary" type="button" onClick={onClose}>Close</Button>
             </div>
           </div>
         ) : (
@@ -171,7 +148,7 @@ export default function CarInquiryModal({ car, onClose }) {
 
               <p className="inquiry-estimate-note">Estimate uses the listed rate per {unit}. EasyRide will confirm availability and the final cost.</p>
               {submitError && <p className="login-message error" role="alert">{submitError}</p>}
-              <Button type="submit" className="inquiry-submit" disabled={isSubmitting}>{isSubmitting ? 'Saving inquiry...' : settings.inquiryNotifications ? 'Continue to Email' : 'Save Inquiry'} <ArrowUpRight size={16} /></Button>
+              <Button type="submit" className="inquiry-submit" disabled={isSubmitting}>{isSubmitting ? 'Submitting...' : 'Submit'} <ArrowUpRight size={16} /></Button>
             </form>
           </>
         )}

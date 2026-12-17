@@ -1,0 +1,8 @@
+backend/.env
+backend/node_modules/
+backend/dist/
+backend/src/generated/prisma/
+frontend/.env.local
+frontend/.env.*.local
+frontend/dist/
+node_modules/

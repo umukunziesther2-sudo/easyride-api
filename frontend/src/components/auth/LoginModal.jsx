@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Eye, EyeOff, LockKeyhole, Mail, Phone, UserRound, X } from 'lucide-react'
 import { Button } from '../ui/Button.jsx'
-import { authValidation } from '../../lib/localAuth.js'
+import { authValidation } from '../../lib/authValidation.js'
 import { useAuth } from '../../context/AuthContext.jsx'
 
 const emptyFields = {
@@ -146,8 +146,10 @@ export default function LoginModal({ isOpen, onClose }) {
 
     setIsSubmitting(true)
     try {
-      await login({ email: fields.email, password: fields.password })
+      const profile = await login({ email: fields.email, password: fields.password })
       onClose()
+      if (profile.role === 'admin') window.location.assign('/admin')
+      else if (profile.role === 'renter') window.location.assign('/renter')
     } catch (error) {
       setFeedback({ type: 'error', text: error.message || 'Unable to log in. Please try again.' })
     } finally {
@@ -186,7 +188,7 @@ export default function LoginModal({ isOpen, onClose }) {
       setView('login')
       setFields((current) => ({ ...current, password: '', confirmPassword: '' }))
       setErrors({})
-      setFeedback({ type: 'success', text: 'Password updated in this browser. You can now log in with your new password.' })
+      setFeedback({ type: 'success', text: 'If the account is eligible for a reset, instructions will be sent to the email address.' })
     } catch (error) {
       setFeedback({ type: 'error', text: error.message || 'Unable to reset the password. Please try again.' })
     } finally {
@@ -197,7 +199,7 @@ export default function LoginModal({ isOpen, onClose }) {
   const titles = {
     login: ['Welcome Back!', 'Login to continue your journey with EasyRide.'],
     register: ['Create Your Account', 'Join EasyRide and make every journey yours.'],
-    reset: ['Reset Your Password', 'Choose a new password for your local EasyRide account.'],
+    reset: ['Reset Your Password', 'Get help restoring access to your EasyRide account.'],
   }
   const [title, subtitle] = titles[view]
 
@@ -247,6 +249,7 @@ export default function LoginModal({ isOpen, onClose }) {
             {feedback && <p className={`login-message ${feedback.type}`} role={feedback.type === 'error' ? 'alert' : 'status'}>{feedback.text}</p>}
             <Button type="submit" className="login-submit" disabled={isSubmitting}>{isSubmitting ? 'Logging in…' : 'Login'}</Button>
             <p className="login-register">Don't have an account? <button className="login-text-link" type="button" onClick={() => changeView('register')}>Register</button></p>
+            <p className="login-register renter-register-prompt">Listing your car? <a href="/renter/register">Create a renter account</a></p>
           </form>
         )}
 
@@ -304,7 +307,7 @@ export default function LoginModal({ isOpen, onClose }) {
 
         {view === 'reset' && (
           <form className="login-form" noValidate onSubmit={handlePasswordReset}>
-            <p className="login-reset-note">This browser-only reset updates the local account for the email entered. It cannot verify email ownership without a connected service.</p>
+            <p className="login-reset-note">Password reset is not available until verified email delivery is configured. Please contact EasyRide support for help accessing your account.</p>
             <label className="login-field" htmlFor="reset-email">
               <span>Email</span>
               <span className={`login-input-wrap${errors.email ? ' has-error' : ''}`}>

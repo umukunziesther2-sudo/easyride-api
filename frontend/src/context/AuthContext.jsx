@@ -1,122 +1,124 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import {
-  accountsStorageKey,
-  clearLocalSession,
-  listLocalUsers,
-  loginLocalAccount,
-  readLocalSession,
-  registerLocalAccount,
-  resetLocalPassword,
-  seedDemoAdmin,
-  sessionStorageKey,
-  updateLocalProfile,
-  updateLocalUserRole,
-  updateLocalUserStatus,
-} from '../lib/localAuth.js'
+  getCurrentUser,
+  listUsersRequest,
+  loginRequest,
+  logoutRequest,
+  registerRequest,
+  registerRenterRequest,
+  resetPasswordRequest,
+  updateProfileRequest,
+  createManagedUserRequest,
+  updateUserRequest,
+} from '../lib/authApi.js'
 
 const AuthContext = createContext(null)
 
-function readUsersSafely() {
-  try { return listLocalUsers() } catch { return [] }
-}
-
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(() => readLocalSession())
-  const [users, setUsers] = useState(() => readUsersSafely())
+  const [user, setUser] = useState(null)
+  const [users, setUsers] = useState([])
   const [isReady, setIsReady] = useState(false)
   const [authError, setAuthError] = useState('')
 
-  const refreshUsers = useCallback(() => {
-    const savedUsers = listLocalUsers()
+  const refreshUsers = useCallback(async () => {
+    if (user?.role !== 'admin') return []
+    const savedUsers = await listUsersRequest()
     setUsers(savedUsers)
     return savedUsers
-  }, [])
+  }, [user])
 
   const register = useCallback(async (details) => {
-    const profile = await registerLocalAccount(details)
+    const profile = await registerRequest(details)
     setUser(profile)
-    refreshUsers()
+    setAuthError('')
+    setUsers([])
     return profile
-  }, [refreshUsers])
+  }, [])
+
+  const registerRenter = useCallback(async (details) => {
+    const profile = await registerRenterRequest(details)
+    setUser(profile)
+    setAuthError('')
+    setUsers([])
+    return profile
+  }, [])
 
   const login = useCallback(async (credentials) => {
-    const profile = await loginLocalAccount(credentials)
+    const profile = await loginRequest(credentials)
     setUser(profile)
-    refreshUsers()
-    return profile
-  }, [refreshUsers])
-
-  const resetPassword = useCallback((details) => resetLocalPassword(details), [])
-
-  const updateProfile = useCallback(async (details) => {
-    if (!user) throw new Error('Log in before updating your profile.')
-    const profile = await updateLocalProfile({ ...details, userId: user.id })
-    setUser(profile)
-    refreshUsers()
-    return profile
-  }, [refreshUsers, user])
-
-  const updateUserRole = useCallback((userId, role) => {
-    if (user?.role !== 'admin') throw new Error('Only admins can manage user roles.')
-    const profile = updateLocalUserRole(userId, role)
-    const savedUsers = refreshUsers()
-    if (user.id === userId) {
-      const refreshedProfile = savedUsers.find((saved) => saved.id === userId) || profile
-      localStorage.setItem(sessionStorageKey(), JSON.stringify(refreshedProfile))
-      setUser(refreshedProfile)
+    setAuthError('')
+    if (profile.role === 'admin') {
+      try { setUsers(await listUsersRequest()) } catch { setUsers([]) }
+    } else {
+      setUsers([])
     }
     return profile
-  }, [refreshUsers, user])
+  }, [])
 
-  const updateUserStatus = useCallback((userId, isActive) => {
-    if (user?.role !== 'admin') throw new Error('Only admins can manage user accounts.')
-    const profile = updateLocalUserStatus(userId, isActive, user.id)
-    refreshUsers()
+  const resetPassword = useCallback((details) => resetPasswordRequest(details), [])
+
+  const updateProfile = useCallback(async (details) => {
+    const profile = await updateProfileRequest(details)
+    setUser(profile)
     return profile
-  }, [refreshUsers, user])
+  }, [])
 
-  const logout = useCallback(() => {
-    clearLocalSession()
+  const updateUserRole = useCallback(async (userId, role) => {
+    if (user?.role !== 'admin') throw new Error('Only admins can manage user roles.')
+    const profile = await updateUserRequest(userId, { role })
+    setUsers((current) => current.map((saved) => saved.id === userId ? { ...saved, ...profile } : saved))
+    if (user.id === userId) setUser(profile)
+    return profile
+  }, [user])
+
+  const updateManagedUser = useCallback(async (userId, changes) => {
+    if (user?.role !== 'admin') throw new Error('Only admins can edit user accounts.')
+    const profile = await updateUserRequest(userId, changes)
+    setUsers((current) => current.map((saved) => saved.id === userId ? { ...saved, ...profile } : saved))
+    if (user.id === userId) setUser(profile)
+    return profile
+  }, [user])
+
+  const createManagedUser = useCallback(async (details) => {
+    if (user?.role !== 'admin') throw new Error('Only admins can create accounts.')
+    const profile = await createManagedUserRequest(details)
+    setUsers((current) => [profile, ...current.filter((account) => account.id !== profile.id)])
+    return profile
+  }, [user])
+
+  const updateUserStatus = useCallback(async (userId, isActive) => {
+    if (user?.role !== 'admin') throw new Error('Only admins can manage user accounts.')
+    const profile = await updateUserRequest(userId, { isActive })
+    setUsers((current) => current.map((saved) => saved.id === userId ? { ...saved, ...profile } : saved))
+    if (user.id === userId) setUser(profile)
+    return profile
+  }, [user])
+
+  const logout = useCallback(async () => {
+    try { await logoutRequest() } catch { /* Clear the local view even if the API is offline. */ }
     setUser(null)
+    setUsers([])
+    setAuthError('')
   }, [])
 
   useEffect(() => {
     let active = true
-    Promise.resolve()
-      .then(() => seedDemoAdmin())
-      .then(() => {
+    async function restoreSession() {
+      try {
+        const profile = await getCurrentUser()
         if (!active) return
-        setUser(readLocalSession())
-        setUsers(readUsersSafely())
-        setIsReady(true)
-      })
-      .catch((error) => {
-        if (!active) return
-        setAuthError(error.message || 'Authentication storage could not be initialized.')
-        setIsReady(true)
-      })
-    return () => { active = false }
-  }, [])
-
-  useEffect(() => {
-    function syncLocalAuth(event) {
-      if (event.key === sessionStorageKey()) setUser(readLocalSession())
-      if (event.key === accountsStorageKey()) {
-        const savedUsers = readUsersSafely()
-        setUsers(savedUsers)
-        const session = readLocalSession()
-        const current = session && savedUsers.find((saved) => saved.id === session.id)
-        if (current && current.isActive !== false) {
-          localStorage.setItem(sessionStorageKey(), JSON.stringify(current))
-          setUser(current)
-        } else if (session) {
-          clearLocalSession()
-          setUser(null)
+        setUser(profile)
+        if (profile.role === 'admin') {
+          try { setUsers(await listUsersRequest()) } catch { if (active) setUsers([]) }
         }
+      } catch (error) {
+        if (active && !/sign in|session has expired|account is unavailable/i.test(error.message)) setAuthError(error.message)
+      } finally {
+        if (active) setIsReady(true)
       }
     }
-    window.addEventListener('storage', syncLocalAuth)
-    return () => window.removeEventListener('storage', syncLocalAuth)
+    restoreSession()
+    return () => { active = false }
   }, [])
 
   const value = useMemo(() => ({
@@ -125,14 +127,17 @@ export function AuthProvider({ children }) {
     isReady,
     authError,
     register,
+    registerRenter,
     login,
     resetPassword,
     updateProfile,
     updateUserRole,
+    updateManagedUser,
     updateUserStatus,
+    createManagedUser,
     refreshUsers,
     logout,
-  }), [user, users, isReady, authError, register, login, resetPassword, updateProfile, updateUserRole, updateUserStatus, refreshUsers, logout])
+  }), [user, users, isReady, authError, register, registerRenter, login, resetPassword, updateProfile, updateUserRole, updateManagedUser, updateUserStatus, createManagedUser, refreshUsers, logout])
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }

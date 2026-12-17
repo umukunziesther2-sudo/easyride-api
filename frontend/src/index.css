@@ -65,7 +65,7 @@ button { font: inherit; }
 
 .hero { position: relative; min-height: 790px; height: min(100svh, 980px); overflow: hidden; color: #fff; background: #26343b; }
 .hero-photo,.hero-shade { position: absolute; inset: 0; }
-.hero-photo { background-image: url('https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=2400&q=92'); background-position: center 57%; background-size: cover; transform: scale(1.01); }
+.hero-photo { background-image: url('https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1600&q=82'); background-position: center 57%; background-size: cover; transform: scale(1.01); }
 .hero-shade { background: rgba(13,19,23,.46); }
 .hero-content { position: relative; z-index: 1; height: 100%; padding-top: 88px; display: flex; flex-direction: column; }
 .hero-copy { width: min(560px, 54%); padding-top: clamp(82px, 12vh, 150px); }
@@ -242,6 +242,19 @@ button { font: inherit; }
 .admin-preference-toggle > span { display: grid; gap: 5px; }
 .admin-preference-toggle strong { color: var(--charcoal); font-size: 10px; font-weight: 500; }
 .admin-settings-note { max-width: 670px; color: #7c8485; font-size: 9px; line-height: 1.6; }
+.admin-user-heading-actions { display: flex; align-items: center; gap: 14px; }
+.admin-user-editor-dialog { width: min(570px,100%); }
+.admin-user-create-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px; }
+.admin-user-create-grid label { display: grid; align-content: start; gap: 7px; color: #5b6364; font-size: 10px; }
+.admin-user-create-grid label > span small { color: #899091; }
+.admin-user-create-grid input,.admin-user-create-grid select { width: 100%; min-width: 0; min-height: 40px; padding: 9px 10px; border: 1px solid rgba(21,25,29,.15); color: var(--charcoal); background: #fff; font: inherit; font-size: 11px; }
+.admin-user-create-grid input:focus,.admin-user-create-grid select:focus { outline: 2px solid #91aab5; outline-offset: 1px; }
+.admin-password-input { display: flex; align-items: center; border: 1px solid rgba(21,25,29,.15); background: #fff; }
+.admin-password-input input { border: 0; }
+.admin-password-input input:focus { outline: 0; }
+.admin-password-input button { display: grid; width: 38px; min-width: 38px; height: 38px; place-items: center; border: 0; color: #707c7f; background: transparent; cursor: pointer; }
+.admin-password-input button:hover { color: var(--charcoal); }
+.admin-user-create-note { margin: 15px 0 0; color: #798283; font-size: 9px; line-height: 1.6; }
 .admin-editor-overlay { position: fixed; z-index: 120; inset: 0; display: flex; justify-content: flex-end; background: rgba(12,17,20,.56); animation: admin-fade-in .18s ease both; }
 .admin-editor-dialog { width: min(670px,100%); height: 100%; overflow-y: auto; padding: 28px; background: var(--warm); box-shadow: -12px 0 50px rgba(0,0,0,.2); animation: admin-slide-in .24s ease both; }
 .admin-editor-heading { display: flex; align-items: center; justify-content: space-between; gap: 15px; margin-bottom: 22px; padding-bottom: 18px; border-bottom: 1px solid rgba(21,25,29,.13); }
@@ -315,12 +328,15 @@ button { font: inherit; }
   .admin-list-toolbar .admin-search { flex-basis: 100%; }
   .admin-list-toolbar .admin-filter-label { flex: 1; }
   .admin-section-heading { align-items: flex-start; }
+  .admin-user-heading-actions { width: 100%; justify-content: space-between; }
   .admin-content-fields,.admin-editor-dialog .car-editor-grid { grid-template-columns: 1fr; }
   .admin-content-fields .admin-field-wide,.admin-editor-dialog .admin-field-wide { grid-column: auto; }
   .admin-content-form fieldset { padding: 14px 11px; }
   .admin-settings-form { padding: 15px 12px; }
   .admin-form-actions { align-items: flex-start; flex-direction: column; }
   .admin-editor-dialog { padding: 19px 15px; }
+  .admin-user-create-grid { grid-template-columns: 1fr; }
+  .admin-user-create-grid label { grid-column: auto; }
   .admin-availability-field { grid-column: auto; }
   .footer-main { grid-template-columns: 1fr; gap: 28px; }
   .site-footer { padding: 30px 20px 18px; }
@@ -370,6 +386,57 @@ button { font: inherit; }
   .admin-profile-copy { display: none; }
   .admin-profile-trigger > svg { width: 13px; }
   .admin-profile-menu { top: calc(100% + 5px); width: 195px; }
+}
+
+.renter-car-list { display: grid; gap: 9px; }
+.renter-car-row { display: flex; min-width: 0; align-items: center; gap: 13px; padding: 11px; border: 1px solid rgba(21,25,29,.1); background: #fff; }
+.renter-car-row > img { width: 100px; height: 70px; flex: 0 0 auto; object-fit: cover; background: #e2e5e4; }
+.renter-car-row .admin-car-copy { flex: 1; }
+.renter-car-row .admin-car-copy strong { color: var(--charcoal); }
+.renter-decision-actions { display: flex; gap: 6px; white-space: nowrap; }
+.renter-decision-actions button { display: inline-flex; min-height: 32px; align-items: center; gap: 5px; padding: 0 8px; border: 1px solid rgba(21,25,29,.13); background: #fff; font: inherit; font-size: 8px; cursor: pointer; }
+.renter-approve-button { color: #376348; }
+.renter-reject-button { color: #925149; }
+.renter-decision-actions button:disabled { opacity: .55; cursor: wait; }
+.renter-decision-done { color: #7b8384; font-size: 8px; white-space: nowrap; }
+.renter-permission-note { margin: -4px 0 16px; color: #737b7c; font-size: 9px; }
+.renter-bookings-table { min-width: 870px; }
+@media (max-width: 680px) {
+  .renter-car-row { align-items: flex-start; flex-wrap: wrap; }
+  .renter-car-row > img { width: 83px; height: 65px; }
+  .renter-car-row .admin-car-copy { min-width: calc(100% - 100px); }
+  .renter-car-row .admin-toggle { margin-left: 92px; }
+  .renter-car-row .admin-row-actions { margin-left: auto; }
+}
+
+.renter-register-page { min-height: 72vh; padding-top: 24px; padding-bottom: 72px; background: var(--warm); }
+.renter-register-back { display: inline-flex; align-items: center; gap: 7px; color: #677274; text-decoration: none; font-size: 9px; }
+.renter-register-back:hover { color: var(--charcoal); }
+.renter-register-card { width: min(100%,510px); margin: 24px auto 0; padding: 33px 38px 28px; border: 1px solid rgba(21,25,29,.1); background: #fff; box-shadow: 0 18px 55px rgba(21,25,29,.07); }
+.renter-register-mark { display: grid; width: 39px; height: 39px; place-items: center; margin-bottom: 18px; color: #fff; background: var(--charcoal); }
+.renter-register-card > .product-eyebrow { margin-bottom: 11px; }
+.renter-register-card h1 { margin: 0; color: var(--charcoal); font-family: 'Manrope',sans-serif; font-size: clamp(28px,5vw,38px); font-weight: 400; letter-spacing: -.07em; line-height: 1.08; }
+.renter-register-intro { margin: 11px 0 23px; color: #6e7778; font-size: 10px; line-height: 1.6; }
+.renter-register-form { display: grid; gap: 13px; }
+.renter-register-form > label { display: grid; gap: 6px; color: #525d5f; font-size: 9px; }
+.renter-register-form label > span:first-child small { color: #8a9293; }
+.renter-register-input { display: flex; min-height: 43px; align-items: center; gap: 9px; padding: 0 11px; border: 1px solid rgba(21,25,29,.14); color: #778284; background: #fcfcfb; transition: border-color .18s ease, box-shadow .18s ease; }
+.renter-register-input:focus-within { border-color: #819ba7; background: #fff; box-shadow: 0 0 0 3px rgba(82,107,122,.1); }
+.renter-register-input.has-error { border-color: #bb6a60; background: #fffafa; }
+.renter-register-input input { width: 100%; min-width: 0; height: 40px; padding: 0; border: 0; outline: 0; color: var(--charcoal); background: transparent; font: inherit; font-size: 10px; }
+.renter-register-input input::placeholder { color: #9aa2a3; }
+.renter-register-input button { display: grid; width: 28px; height: 28px; flex: 0 0 auto; place-items: center; border: 0; color: #687779; background: transparent; cursor: pointer; }
+.renter-register-error { color: #a9473f; font-size: 8px; }
+.renter-register-form-error { margin: 0; padding: 10px; color: #873e36; background: #fbefed; font-size: 9px; line-height: 1.5; }
+.renter-register-submit { width: 100%; min-height: 44px; margin-top: 3px; }
+.renter-register-login { margin: 18px 0 0; color: #747d7e; font-size: 9px; text-align: center; }
+.renter-register-login a { margin-left: 4px; color: #526b7a; font-weight: 600; text-decoration: none; }
+.renter-register-login a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.footer-list-car-link { display: inline-flex; align-items: center; gap: 6px; margin-top: 17px; color: #fff; font-size: 9px; text-decoration: none; }
+.footer-list-car-link:hover { color: #cad4d7; }
+@media (max-width: 680px) {
+  .renter-register-page { padding-top: 19px; padding-bottom: 45px; }
+  .renter-register-card { margin-top: 19px; padding: 25px 18px 22px; }
 }
 
 @media (max-width: 680px) {
@@ -434,7 +501,7 @@ button { font: inherit; }
 }
 
 /* Vehicle catalog and detail pages */
-.site-header-solid { position: relative; color: var(--charcoal); background: var(--warm); }
+.site-header-solid { position: sticky; top: 0; z-index: 100; color: var(--charcoal); background: var(--warm); box-shadow: 0 5px 18px rgba(21,25,29,.06); }
 .site-header-solid .navigation { border-bottom-color: rgba(21,25,29,.15); }
 .site-header-solid .brand-mark { border-color: rgba(21,25,29,.75); }
 .site-header-solid .brand-mark::before,.site-header-solid .brand-mark::after,.site-header-solid .brand-mark span { background: var(--charcoal); }
@@ -635,6 +702,9 @@ button { font: inherit; }
 .login-submit { width: 100%; min-height: 47px; margin-top: 1px; border-radius: 5px; font-size: 11px; }
 .login-register { margin: 22px 0 0; color: #727a7b; font-size: 10px; text-align: center; }
 .login-register .login-text-link { margin-left: 3px; font-weight: 600; }
+.login-register.renter-register-prompt { margin-top: 8px; }
+.renter-register-prompt a { margin-left: 3px; color: #526b7a; font-weight: 600; text-decoration: none; }
+.renter-register-prompt a:hover { text-decoration: underline; text-underline-offset: 3px; }
 .login-message { margin: -5px 0 0; padding: 10px 11px; color: #455c66; background: #eef2f2; font-size: 10px; line-height: 1.5; }
 .login-message.error { color: #873e36; background: #fbefed; }
 .login-message.success { color: #315d49; background: #edf5ef; }
@@ -762,11 +832,16 @@ button { font: inherit; }
 .car-editor-grid label > span small { color: #899091; }
 .car-editor-grid input,.car-editor-grid select,.car-editor-grid textarea { width: 100%; min-width: 0; min-height: 37px; padding: 8px 9px; border: 1px solid rgba(21,25,29,.16); border-radius: 0; color: var(--charcoal); background: #fff; font: inherit; font-size: 10px; }
 .car-editor-grid textarea { resize: vertical; }
+.car-photo-upload { display: grid; gap: 8px; padding: 10px; border: 1px dashed rgba(21,25,29,.2); background: #fff; }
+.car-photo-upload input[type="file"] { min-height: 38px; padding: 6px; border: 1px solid rgba(21,25,29,.12); }
+.car-photo-preview { width: 100%; max-height: 190px; object-fit: cover; background: #e8ebea; }
 .admin-field-wide { grid-column: 1 / -1; }
 .car-editor-actions { display: flex; justify-content: end; margin-top: 14px; }
 .car-editor-actions .button { min-height: 39px; }
 .user-total { display: inline-flex; align-items: center; gap: 7px; color: var(--steel); font-size: 9px; }
-.user-management-table { min-width: 650px; }
+.user-management-table { min-width: 820px; }
+.admin-user-row-actions { display: flex; align-items: center; gap: 12px; white-space: nowrap; }
+.admin-user-row-actions .admin-text-button { gap: 4px; }
 .admin-user-name strong { font-size: 10px; }
 .role-select { min-width: 100px; }
 

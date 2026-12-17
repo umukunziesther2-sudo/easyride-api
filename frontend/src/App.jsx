@@ -6,6 +6,8 @@ import CarListingPage from './pages/CarListingPage.jsx'
 import CarDetailPage from './pages/CarDetailPage.jsx'
 import AccountPage from './pages/AccountPage.jsx'
 import AdminDashboard from './pages/AdminDashboard.jsx'
+import RenterDashboard from './pages/RenterDashboard.jsx'
+import RenterRegistrationPage from './pages/RenterRegistrationPage.jsx'
 import { useAuth } from './context/AuthContext.jsx'
 import { useEffect } from 'react'
 
@@ -34,6 +36,18 @@ export default function App() {
     if (!user) return <RouteRedirect to="/#login" message="Sign in to continue to EasyRide administration..." />
     if (user.role !== 'admin') return <RouteRedirect to="/account" message="Admin access is required. Redirecting to your account..." />
     return <AdminDashboard />
+  }
+
+  if (pathname === '/renter/register') {
+    if (user?.role === 'renter') return <RouteRedirect to="/renter" message="You are already signed in as a renter..." />
+    return <><Navbar variant="solid" /><RenterRegistrationPage /><SiteFooter /></>
+  }
+
+  if (pathname === '/renter' || pathname.startsWith('/renter/')) {
+    if (!isReady) return <RouteLoading message="Checking renter access..." />
+    if (!user) return <RouteRedirect to="/#login" message="Sign in to continue to your renter dashboard..." />
+    if (user.role !== 'renter') return <RouteRedirect to="/account" message="Renter access is required. Redirecting to your account..." />
+    return <RenterDashboard />
   }
 
   if (pathname === '/cars') {

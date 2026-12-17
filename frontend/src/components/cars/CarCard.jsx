@@ -1,6 +1,7 @@
 import { ArrowUpRight, Fuel, Gauge, Settings2, UsersRound } from 'lucide-react'
 import { Button } from '../ui/Button.jsx'
-import { formatPrice, getPricingUnit } from '../../lib/formatters.js'
+import { formatPrice } from '../../lib/formatters.js'
+import { useAppData } from '../../context/AppDataContext.jsx'
 
 const specs = [
   { key: 'transmission', icon: Settings2 },
@@ -10,12 +11,13 @@ const specs = [
 ]
 
 export default function CarCard({ car }) {
-  const unit = getPricingUnit()
+  const { settings } = useAppData()
+  const unit = settings.pricingUnit === 'trip' ? 'trip' : 'day'
   const estimate = unit === 'day' ? car.pricePerDay * 7 : car.pricePerDay
   return (
     <article className="car-card">
       <a className="car-card-image" href={`/cars/${car.id}`} aria-label={`View ${car.name} details`}>
-        <img src={car.image} alt={`${car.name}, ${car.year}`} loading="lazy" />
+            {car.image && <img src={car.image} alt={`${car.name}, ${car.year}`} loading="lazy" />}
         <span className={`availability-badge${car.available ? '' : ' is-unavailable'}`}>
           <span className="availability-dot" />{car.available ? 'Available' : 'Currently booked'}
         </span>
@@ -28,7 +30,7 @@ export default function CarCard({ car }) {
             <p className="car-year">{car.year} <span>·</span> {car.bodyType}</p>
             <h2><a href={`/cars/${car.id}`}>{car.name}</a></h2>
           </div>
-          <div className="car-daily-price"><strong>{formatPrice(car.pricePerDay)}</strong><span>/ {unit}</span></div>
+          <div className="car-daily-price"><strong>{formatPrice(car.pricePerDay, settings.currency)}</strong><span>/ {unit}</span></div>
         </div>
 
         <div className="car-card-specs">
@@ -38,7 +40,7 @@ export default function CarCard({ car }) {
         </div>
 
         <div className="car-card-bottom">
-          <div className="week-estimate"><span>{unit === 'day' ? '7 day estimate' : 'Trip rate'}</span><strong>{formatPrice(estimate)}</strong></div>
+          <div className="week-estimate"><span>{unit === 'day' ? '7 day estimate' : 'Trip rate'}</span><strong>{formatPrice(estimate, settings.currency)}</strong></div>
           <Button variant="outline" asChild className="car-detail-button">
             <a href={`/cars/${car.id}`}>View Details <ArrowUpRight size={15} /></a>
           </Button>

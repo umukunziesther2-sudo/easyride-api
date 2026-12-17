@@ -2,7 +2,6 @@ import { useMemo, useState } from 'react'
 import { ArrowDownWideNarrow, Search, SlidersHorizontal } from 'lucide-react'
 import CarCard from '../components/cars/CarCard.jsx'
 import { useAppData } from '../context/AppDataContext.jsx'
-import { getPricingUnit } from '../lib/formatters.js'
 
 const initialFilters = {
   search: '',
@@ -29,8 +28,8 @@ function FilterSelect({ label, value, onChange, options }) {
 
 export default function CarListingPage() {
   const [filters, setFilters] = useState(initialFilters)
-  const { inventory, settings } = useAppData()
-  const unit = getPricingUnit()
+  const { inventory, settings, isLoading, carsError, refreshData } = useAppData()
+  const unit = settings.pricingUnit === 'trip' ? 'trip' : 'day'
   const categories = [...new Set(inventory.flatMap((car) => [car.category, car.bodyType]))].sort()
 
   const filteredCars = useMemo(() => {
@@ -112,9 +111,15 @@ export default function CarListingPage() {
             <span>Prices shown in {settings.currency || 'ZAR'}</span>
           </div>
 
-          {filteredCars.length > 0 ? (
+          {isLoading ? <div className="empty-cars-state"><h2>Loading vehicles</h2><p>Getting the latest listings from EasyRide.</p></div> : carsError ? <div className="empty-cars-state"><h2>Vehicles could not be loaded</h2><p>{carsError}</p><button className="reset-filters reset-empty-filters" type="button" onClick={refreshData}>Try again</button></div> : filteredCars.length > 0 ? (
             <div className="cars-grid">
               {filteredCars.map((car) => <CarCard car={car} key={car.id} />)}
+            </div>
+          ) : inventory.length === 0 ? (
+            <div className="empty-cars-state">
+              <span className="empty-state-icon"><Search size={21} /></span>
+              <h2>No vehicles are listed yet</h2>
+              <p>Check back soon for new cars from EasyRide.</p>
             </div>
           ) : (
             <div className="empty-cars-state">

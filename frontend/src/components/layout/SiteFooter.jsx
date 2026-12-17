@@ -2,34 +2,35 @@ import { useState } from 'react'
 import { ArrowUpRight } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext.jsx'
 import { useAppData } from '../../context/AppDataContext.jsx'
+import { submitContact } from '../../lib/contactApi.js'
 
 export default function SiteFooter() {
   const { user } = useAuth()
-  const { content, createInquiry } = useAppData()
+  const { content } = useAppData()
   const [sent, setSent] = useState(false)
   const [error, setError] = useState('')
+  const [sending, setSending] = useState(false)
 
-  function submitContact(event) {
+  async function submitContactForm(event) {
     event.preventDefault()
+    const formElement = event.currentTarget
     const formData = new FormData(event.currentTarget)
+    setSending(true)
     try {
-      createInquiry({
-        type: 'contact',
-        userId: user?.id || null,
+      await submitContact({
         customerName: String(formData.get('contactName')).trim(),
         customerEmail: String(formData.get('contactEmail')).trim(),
         customerPhone: String(formData.get('contactPhone') || '').trim(),
-        carName: 'Contact message',
-        location: '',
-        estimatedCost: 0,
-        notes: String(formData.get('contactMessage')).trim(),
+        message: String(formData.get('contactMessage')).trim(),
       })
-      event.currentTarget.reset()
+      formElement.reset()
       setSent(true)
       setError('')
     } catch (submitError) {
       setError(submitError.message || 'Your message could not be saved. Please try again.')
       setSent(false)
+    } finally {
+      setSending(false)
     }
   }
 
@@ -47,15 +48,16 @@ export default function SiteFooter() {
             <span>{content.address}</span>
             <span>{content.businessHours}</span>
           </div>
+          <a className="footer-list-car-link" href="/renter/register">Own a car? List it with EasyRide <ArrowUpRight size={13} /></a>
         </div>
-        <form className="footer-contact-form" onSubmit={submitContact}>
+        <form className="footer-contact-form" onSubmit={submitContactForm}>
           <div><p className="footer-form-eyebrow">Have a question?</p><h2>Get in touch.</h2></div>
-          {sent ? <p className="footer-form-success" role="status">Thanks — your message is saved in the EasyRide admin inbox on this device.</p> : <>
+          {sent ? <p className="footer-form-success" role="status">Thanks — your message has been sent to the EasyRide team.</p> : <>
             <div className="footer-form-row"><label><span>Your name</span><input name="contactName" autoComplete="name" defaultValue={user?.fullName || ''} required /></label><label><span>Email address</span><input name="contactEmail" type="email" autoComplete="email" defaultValue={user?.email || ''} required /></label></div>
             <label><span>Phone <small>(optional)</small></span><input name="contactPhone" type="tel" autoComplete="tel" defaultValue={user?.phone || ''} /></label>
             <label><span>Message</span><textarea name="contactMessage" rows="3" required /></label>
             {error && <p className="footer-form-error" role="alert">{error}</p>}
-            <button type="submit">Send message <ArrowUpRight size={15} /></button>
+            <button type="submit" disabled={sending}>{sending ? 'Sending...' : 'Send message'} <ArrowUpRight size={15} /></button>
           </>}
         </form>
       </div>

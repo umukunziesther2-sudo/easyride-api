@@ -1,10 +1,10 @@
-import { useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { ArrowUpRight, CalendarDays, CarFront, Clock3, MapPin, UserRound } from 'lucide-react'
 import { Button } from '../components/ui/Button.jsx'
 import { useAuth } from '../context/AuthContext.jsx'
-import { useAppData } from '../context/AppDataContext.jsx'
-import { authValidation } from '../lib/localAuth.js'
+import { authValidation } from '../lib/authValidation.js'
 import { formatPrice } from '../lib/formatters.js'
+import { getMyBookings } from '../lib/bookingApi.js'
 
 function formatDate(value) {
   if (!value) return 'Not provided'
@@ -38,7 +38,8 @@ function HistoryCard({ inquiry }) {
 
 export default function AccountPage() {
   const { user, updateProfile } = useAuth()
-  const { inquiries } = useAppData()
+  const [serverBookings, setServerBookings] = useState([])
+  const [historyError, setHistoryError] = useState('')
   const [activeTab, setActiveTab] = useState(() => new URLSearchParams(window.location.search).get('tab') === 'history' ? 'history' : 'profile')
   const [fields, setFields] = useState({
     fullName: user.fullName || '',
@@ -52,7 +53,18 @@ export default function AccountPage() {
   const [errors, setErrors] = useState({})
   const [feedback, setFeedback] = useState(null)
   const [saving, setSaving] = useState(false)
-  const userInquiries = inquiries.filter((inquiry) => inquiry.userId === user.id).sort((a, b) => b.submittedAt.localeCompare(a.submittedAt))
+  useEffect(() => {
+    let active = true
+    getMyBookings().then((bookings) => {
+      if (active) { setServerBookings(bookings); setHistoryError('') }
+    }).catch((error) => {
+      if (active) setHistoryError(error.message || 'Your request history could not be loaded.')
+    })
+    return () => { active = false }
+  }, [])
+  const userInquiries = useMemo(() => {
+    return [...serverBookings].sort((a, b) => new Date(b.submittedAt || 0) - new Date(a.submittedAt || 0))
+  }, [serverBookings])
 
   function updateField(event) {
     const { name, value } = event.target
@@ -100,7 +112,7 @@ export default function AccountPage() {
 
       {activeTab === 'profile' ? (
         <section className="account-panel" role="tabpanel">
-          <div className="account-panel-heading"><div><h2>Profile details</h2><p>Your information is stored in this browser.</p></div><span className="role-pill">{user.role}</span></div>
+          <div className="account-panel-heading"><div><h2>Profile details</h2><p>Your information is saved securely to your EasyRide account.</p></div><span className="role-pill">{user.role}</span></div>
           <form className="account-profile-form" onSubmit={saveProfile} noValidate>
             <label className="account-field"><span>Full Name</span><input name="fullName" autoComplete="name" value={fields.fullName} onChange={updateField} aria-invalid={Boolean(errors.fullName)} />{errors.fullName && <small className="field-error">{errors.fullName}</small>}</label>
             <label className="account-field"><span>Email</span><input name="email" type="email" autoComplete="email" value={fields.email} onChange={updateField} aria-invalid={Boolean(errors.email)} />{errors.email && <small className="field-error">{errors.email}</small>}</label>
@@ -119,6 +131,7 @@ export default function AccountPage() {
       ) : (
         <section className="account-history" role="tabpanel">
           <div className="account-panel-heading"><div><h2>Your inquiries and bookings</h2><p>Updates from EasyRide will appear with each request.</p></div></div>
+          {historyError && <p className="account-feedback error" role="alert">{historyError}</p>}
           {userInquiries.length ? (
             <div className="history-list">{userInquiries.map((inquiry) => <HistoryCard inquiry={inquiry} key={inquiry.id} />)}</div>
           ) : (

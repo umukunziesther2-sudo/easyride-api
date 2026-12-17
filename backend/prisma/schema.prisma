@@ -1,0 +1,124 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserRole {
+  CUSTOMER
+  RENTER
+  ADMIN
+}
+
+enum BookingStatus {
+  PENDING
+  CONFIRMED
+  COMPLETED
+  CANCELLED
+}
+
+model User {
+  id                       String           @id @default(uuid()) @db.Uuid
+  fullName                 String           @db.VarChar(120)
+  email                    String           @unique @db.VarChar(254)
+  phone                    String           @default("") @db.VarChar(40)
+  preferredPickupLocation String           @default("") @db.VarChar(240)
+  passwordHash             String           @db.VarChar(255)
+  role                     UserRole         @default(CUSTOMER)
+  isActive                 Boolean          @default(true)
+  createdAt                DateTime         @default(now())
+  updatedAt                DateTime         @updatedAt
+  bookings                 BookingRequest[] @relation("BookingCustomer")
+  ownedBookings            BookingRequest[] @relation("BookingOwner")
+  cars                     CarListing[]     @relation("CarOwner")
+  contactMessages          ContactMessage[]
+
+  @@index([role, isActive])
+}
+
+model BookingRequest {
+  id             String        @id @default(uuid()) @db.Uuid
+  userId         String?       @db.Uuid
+  carOwnerId     String?       @db.Uuid
+  customerName   String        @db.VarChar(120)
+  customerEmail  String        @db.VarChar(254)
+  customerPhone  String        @default("") @db.VarChar(40)
+  carId          String        @db.VarChar(120)
+  carName        String        @db.VarChar(180)
+  carYear        Int?
+  carImage       String        @default("") @db.Text
+  dailyRate      Float         @default(0)
+  currency       String        @default("ZAR") @db.VarChar(8)
+  pricingUnit    String        @default("day") @db.VarChar(16)
+  estimatedCost  Float         @default(0)
+  location       String        @default("") @db.VarChar(240)
+  pickupDate     String        @default("") @db.VarChar(20)
+  pickupTime     String        @default("") @db.VarChar(20)
+  durationDays   Int           @default(1)
+  notes          String        @default("") @db.Text
+  internalNote   String        @default("") @db.Text
+  status         BookingStatus @default(PENDING)
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  customer       User?         @relation("BookingCustomer", fields: [userId], references: [id], onDelete: SetNull)
+  carOwner       User?         @relation("BookingOwner", fields: [carOwnerId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
+  @@index([carOwnerId, status, createdAt])
+  @@index([status, createdAt])
+}
+
+model CarListing {
+  id           String   @id @default(cuid()) @db.VarChar(120)
+  ownerId      String?  @db.Uuid
+  name         String   @db.VarChar(180)
+  year         Int
+  category     String   @db.VarChar(80)
+  bodyType     String   @db.VarChar(80)
+  pricePerDay  Float
+  transmission String   @db.VarChar(40)
+  fuelType     String   @db.VarChar(40)
+  seats        Int
+  dailyKm      String   @default("") @db.VarChar(80)
+  engine       String   @default("") @db.VarChar(120)
+  luggage      String   @default("") @db.VarChar(120)
+  available    Boolean  @default(true)
+  listedAt     DateTime @default(now())
+  image        String   @default("") @db.Text
+  gallery      String[] @default([])
+  description  String   @default("") @db.Text
+  features     String[] @default([])
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  owner        User?    @relation("CarOwner", fields: [ownerId], references: [id], onDelete: SetNull)
+
+  @@index([available, listedAt])
+  @@index([ownerId, listedAt])
+}
+
+model SiteConfiguration {
+  id        String   @id @default("main") @db.VarChar(32)
+  content   Json
+  settings  Json
+  updatedAt DateTime @updatedAt
+}
+
+model ContactMessage {
+  id            String        @id @default(uuid()) @db.Uuid
+  userId        String?       @db.Uuid
+  customerName  String        @db.VarChar(120)
+  customerEmail String        @db.VarChar(254)
+  customerPhone String        @default("") @db.VarChar(40)
+  message       String        @db.Text
+  internalNote  String        @default("") @db.Text
+  status        BookingStatus @default(PENDING)
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+  user          User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
+  @@index([status, createdAt])
+}
