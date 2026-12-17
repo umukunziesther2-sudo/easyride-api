@@ -19,7 +19,7 @@ if (!process.env.AUTH_JWT_SECRET || process.env.AUTH_JWT_SECRET.length < 32) {
 }
 
 const app = express()
-const allowedOrigins = new Set((process.env.FRONTEND_ORIGINS || 'http://localhost:5173,http://127.0.0.1:5173')
+const allowedOrigins = new Set((process.env.FRONTEND_ORIGINS || 'https://easyride1.vercel.app,http://localhost:5173,http://127.0.0.1:5173')
   .split(',').map((origin) => origin.trim()).filter(Boolean))
 
 app.disable('x-powered-by')
